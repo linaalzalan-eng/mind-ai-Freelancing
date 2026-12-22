@@ -1,0 +1,33 @@
+name: Translate slide labels
+on:
+  push:
+    paths:
+      - '.github/workflows/translate-slide.yml'
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update slide
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path('index.html')
+          s = p.read_text(encoding='utf-8')
+          s, n = re.subn(r'<h2>Four Hats:[^<]*</h2>', '', s, count=1)
+          assert n == 1
+          for old, new in [('Sales', 'المبيعات'), ('Marketing', 'التسويق'), ('Delivery', 'التنفيذ والتسليم'), ('Management', 'الإدارة')]:
+              old = '<h3>' + old + '</h3>'
+              assert old in s
+              s = s.replace(old, '<h3>' + new + '</h3>', 1)
+          p.write_text(s, encoding='utf-8')
+          PY
+          rm .github/workflows/translate-slide.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html .github/workflows/translate-slide.yml
+          git commit -m 'Translate freelance roles'
+          git push
